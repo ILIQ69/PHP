@@ -1,6 +1,28 @@
 <?php
+
+function formatTitle($text, $maxLength = 20) {
+    if (strlen($text) > $maxLength) {
+        return substr($text, 0, $maxLength) . '...';
+    }
+    return $text;
+}
+
+function getCurrentGreeting() {
+    $hour = (int)date('H');
+
+if ($hour >= 6 && $hour < 12) {
+        return "Доброго ранку";
+    } elseif ($hour >= 12 && $hour < 18) {
+        return "Добрий день";
+    } elseif ($hour >= 18 && $hour <= 23) {
+        return "Добрий вечір";
+    } else {
+        return "Доброї ночі";
+    }
+}
+
 $appName = "Task Manager";
-$task = "Вивчити PHP";
+$task = "Вивчити PHP, написати власні функції та зрозуміти принцип DRY";
 $taskTimeEstimate = 5;
 $isCompleted = true;
 ?>
@@ -23,14 +45,15 @@ $isCompleted = true;
 <body>
    
     <header>
-        <h1><?= $appName ?></h1>
+        <h1><?= getCurrentGreeting() ?>, це <?= $appName ?></h1>
+
     </header>
 
     <main>
         <h2>Поточне завдання:</h2>
         <ul>
             <li class="<?= $isCompleted ? 'task-done' : 'task-pending' ?>">
-                <strong>Назва завдання:</strong> <?= $task ?>
+                <strong>Назва завдання:</strong> <?= formatTitle ($task) ?>
                 <?php if ($isCompleted): ?>
                     <span>(✔️ Виконано)</span>
                 <?php else: ?>
