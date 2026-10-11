@@ -1,8 +1,8 @@
 <?php
 
 function formatTitle($text, $maxLength = 20) {
-    if (strlen($text) > $maxLength) {
-        return substr($text, 0, $maxLength) . '...';
+    if (mb_strlen($text) > $maxLength) {
+        return mb_substr($text, 0, $maxLength) . '...';
     }
     return $text;
 }
@@ -22,9 +22,33 @@ if ($hour >= 6 && $hour < 12) {
 }
 
 $appName = "Task Manager";
-$task = "Вивчити PHP, написати власні функції та зрозуміти принцип DRY";
-$taskTimeEstimate = 5;
-$isCompleted = true;
+$tasks = [
+    [
+'id' => 1,
+'title' => "Виконати лабораторну роботу №5",
+'priority' => 'High',
+'is_completed' => false
+    ],
+    [
+'id' => 2,
+'title' => "Работать в Кріптовалюте",
+'priority' => 'High',
+'is_completed' => true
+    ], 
+    [
+'id' => 3,
+'title' => "Пограти в кс з Вадимом",
+'priority' => 'High',
+'is_completed' => false
+    ],   
+  
+    [
+'id' => 4,
+'title' => "запушити всі зміни на гітхаб",
+'priority' => 'High',
+'is_completed' => false
+    ], 
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -52,16 +76,19 @@ $isCompleted = true;
     <main>
         <h2>Поточне завдання:</h2>
         <ul>
-            <li class="<?= $isCompleted ? 'task-done' : 'task-pending' ?>">
-                <strong>Назва завдання:</strong> <?= formatTitle ($task) ?>
-                <?php if ($isCompleted): ?>
-                    <span>(✔️ Виконано)</span>
-                <?php else: ?>
-                    <span> (🕒 В процесі)</span>
-                <?php endif; ?>
-            </li>
-            <li><strong> Очікуваний час на виконання (годин):</strong> <?= $taskTimeEstimate ?></li>
+            <?php foreach ($tasks as $task): ?>
+                <li class="<?= $task['is_completed'] ? 'task-done' : 'task-pending' ?>">
+                    <strong>завдання #<?= $task['id'] ?>:</strong> <?= formatTitle($task['title']) ?> 
+                    (Пріоритет: <?= $task['priority'] ?>)
+                    
+                    <?php if ($task['is_completed']): ?>
+                        <span>(✔️ Виконано)</span>
+                    <?php else: ?>
+                        <span>(🕒 В процесі)</span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
         </ul>
     </main>
-</body>
-</html>
+    </body>
+    </html>
