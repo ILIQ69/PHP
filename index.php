@@ -74,6 +74,7 @@ $tasks = [
     </header>
 
     <main>
+        <a href="create.php" style="display: inline-block; margin-bottom: 15px; padding: 10px; background-color: #007BFF; color: white; text-decoration: none; border-radius: 5px;">Додати нове завдання</a>
         <h2>Поточне завдання:</h2>
         <ul>
             <?php foreach ($tasks as $task): ?>
