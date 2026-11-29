@@ -1,98 +1,115 @@
 <?php
+declare(strict_types=1);
+
 session_start();
 
-function formatTitle($text, $maxLength = 20) {
-    if (mb_strlen($text) > $maxLength) {
-        return mb_substr($text, 0, $maxLength) . '...';
-    }
-    return $text;
+require_once __DIR__ . '/Task.php';
+require_once __DIR__ . '/TaskRepository.php';
+
+if (!isset($_SESSION['is_logged_in']) || $_SESSION['is_logged_in'] !== true) {
+    header('Location: login.php');
+    exit;
 }
 
-function getCurrentGreeting() {
-    $hour = (int)date('H');
+$repo = new TaskRepository(__DIR__ . '/tasks.json');
 
-    if ($hour >= 6 && $hour < 12) {
-        return "Доброго ранку";
-    } elseif ($hour >= 12 && $hour < 18) {
-        return "Добрий день";
-    } elseif ($hour >= 18 && $hour <= 23) {
-        return "Добрий вечір";
-    } else {
-        return "Доброї ночі";
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+
+    if ($action === 'add') {
+        $title    = trim($_POST['title'] ?? '');
+        $deadline = trim($_POST['deadline'] ?? '') ?: null;
+        if (!empty($title)) {
+            $repo->add($title, $deadline);
+        }
     }
+
+    if ($action === 'complete') {
+        $repo->complete((int) ($_POST['id'] ?? 0));
+    }
+
+    if ($action === 'delete') {
+        $repo->delete((int) ($_POST['id'] ?? 0));
+    }
+
+    header('Location: index.php');
+    exit;
 }
 
-$appName = "Task Manager";
-$tasks = [
-    [
-        'id' => 1,
-        'title' => "Виконати лабораторну роботу №5",
-        'priority' => 'High',
-        'is_completed' => false
-    ],
-    [
-        'id' => 2,
-        'title' => "Работать в Кріптовалюте",
-        'priority' => 'High',
-        'is_completed' => true
-    ],
-    [
-        'id' => 3,
-        'title' => "Пограти в кс з Вадимом",
-        'priority' => 'High',
-        'is_completed' => false
-    ],
-    [
-        'id' => 4,
-        'title' => "запушити всі зміни на гітхаб",
-        'priority' => 'High',
-        'is_completed' => false
-    ],
-];
+$tasks = $repo->findAll();
 ?>
 <!DOCTYPE html>
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $appName ?></title>
+    <title>Task Manager</title>
     <style>
-        .task-done {
-            color: green;
-            text-decoration: line-through;
-        }
-        .task-pending {
-            color: gray;
-        }
+        body { font-family: sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
+        .stats { margin: 15px 0; padding: 10px; background: #f4f4f4; border-radius: 5px; }
+        .task-done { color: green; text-decoration: line-through; }
+        .task-overdue { color: red; }
+        .task-pending { color: #333; }
+        form.inline { display: inline; }
+        ul { list-style: none; padding: 0; }
+        li { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
     </style>
 </head>
 <body>
 
     <header>
-        <h1><?= getCurrentGreeting() ?>, це <?= $appName ?></h1>
-        <div style="margin-bottom: 10px;">
-            <?php if (isset($_SESSION['is_logged_in']) && $_SESSION['is_logged_in'] === true): ?>
-                Привіт, <strong><?= $_SESSION['user_name'] ?></strong>! <a href="logout.php">[Вийти]</a>
-            <?php else: ?>
-                Ви увійшли як Гість. <a href="login.php">[Увійти]</a>
-            <?php endif; ?>
+        <h1>Мій Менеджер Завдань</h1>
+        <div style="margin-bottom: 15px;">
+            Привіт, <strong><?= htmlspecialchars($_SESSION['user_name'] ?? 'Користувач') ?></strong>!
+            <a href="logout.php">[Вийти]</a>
         </div>
     </header>
 
     <main>
-        <a href="create.php" style="display: inline-block; margin-bottom: 15px; padding: 10px; background-color: #007BFF; color: white; text-decoration: none; border-radius: 5px;">Додати нове завдання</a>
-        <h2>Поточне завдання:</h2>
+        <form method="POST" style="margin-bottom: 20px;">
+            <input type="hidden" name="action" value="add">
+            <input type="text" name="title" placeholder="Назва завдання" required>
+            <input type="date" name="deadline">
+            <button type="submit">Додати</button>
+        </form>
+
+        <div class="stats">
+            Всього: <?= count($tasks) ?> |
+            Виконано: <?= $repo->countCompleted() ?> |
+            Прострочено: <?= $repo->countOverdue() ?>
+        </div>
+
+        <h2>Поточні завдання:</h2>
         <ul>
             <?php foreach ($tasks as $task): ?>
-                <li class="<?= $task['is_completed'] ? 'task-done' : 'task-pending' ?>">
-                    <strong>завдання #<?= $task['id'] ?>:</strong> <?= formatTitle($task['title']) ?>
-                    (Пріоритет: <?= $task['priority'] ?>)
-
-                    <?php if ($task['is_completed']): ?>
-                        <span>(✔️ Виконано)</span>
-                    <?php else: ?>
-                        <span>(🕒 В процесі)</span>
-                    <?php endif; ?>
+                <?php
+                    $class = 'task-pending';
+                    if ($task->isCompleted()) $class = 'task-done';
+                    elseif ($task->isOverdue()) $class = 'task-overdue';
+                ?>
+                <li class="<?= $class ?>">
+                    <div>
+                        <strong>#<?= $task->getId() ?>:</strong>
+                        <?= htmlspecialchars($task->getTitle()) ?>
+                        <?php if ($task->getDeadline()): ?>
+                            <small>(до <?= htmlspecialchars($task->getDeadline()) ?>)</small>
+                        <?php endif; ?>
+                        — <em>[<?= $task->getStatusLabel() ?>]</em>
+                    </div>
+                    <div>
+                        <?php if (!$task->isCompleted()): ?>
+                            <form method="POST" class="inline">
+                                <input type="hidden" name="action" value="complete">
+                                <input type="hidden" name="id" value="<?= $task->getId() ?>">
+                                <button type="submit" title="Виконати">✓</button>
+                            </form>
+                        <?php endif; ?>
+                        <form method="POST" class="inline">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= $task->getId() ?>">
+                            <button type="submit" title="Видалити">✕</button>
+                        </form>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>
