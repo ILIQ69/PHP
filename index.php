@@ -57,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $formErrors = ['Помилка програми: ' . $e->getMessage()];
     } catch (Throwable $e) {
         $formErrors = ['Критичний збій обробки запиту. Зверніться до техпідтримки.'];
-    } finally {
     }
 }
 
@@ -89,10 +88,14 @@ $tasks = $repo->findAll();
 </head>
 <body>
     <h1>Менеджер завдань</h1>
-    <p>Користувач: <strong><?= htmlspecialchars($_SESSION['user_name'] ?? 'Адміністратор') ?></strong> | <a href="login.php">Вийти</a></p>
+    <p>
+        Користувач: <strong><?= htmlspecialchars((string) ($_SESSION['user_name'] ?? 'Адміністратор')) ?></strong> |
+        <a href="test_db.php">🔍 Діагностика БД (MySQL)</a> |
+        <a href="login.php">Вийти</a>
+    </p>
 
     <?php if ($feedbackMessage): ?>
-        <div class="alert-success"><?= htmlspecialchars($feedbackMessage) ?></div>
+        <div class="alert-success"><?= htmlspecialchars((string) $feedbackMessage) ?></div>
     <?php endif; ?>
 
     <?php if (!empty($formErrors)): ?>
@@ -100,7 +103,7 @@ $tasks = $repo->findAll();
             <strong>Увага! Виявлено помилки під час виконання операції:</strong>
             <ul>
                 <?php foreach ($formErrors as $error): ?>
-                    <li><?= htmlspecialchars($error) ?></li>
+                    <li><?= htmlspecialchars((string) $error) ?></li>
                 <?php endforeach; ?>
             </ul>
         </div>
@@ -108,8 +111,8 @@ $tasks = $repo->findAll();
 
     <form method="POST" action="index.php" class="form-add">
         <input type="hidden" name="action" value="add">
-        <input type="text" name="title" placeholder="Що потрібно зробити (мінімум 3 символи)?" value="<?= htmlspecialchars($_POST['title'] ?? '') ?>">
-        <input type="date" name="deadline" value="<?= htmlspecialchars($_POST['deadline'] ?? '') ?>">
+        <input type="text" name="title" placeholder="Що потрібно зробити (мінімум 3 символи)?" value="<?= htmlspecialchars((string) ($_POST['title'] ?? '')) ?>">
+        <input type="date" name="deadline" value="<?= htmlspecialchars((string) ($_POST['deadline'] ?? '')) ?>">
         <button type="submit">Додати</button>
     </form>
 
@@ -142,25 +145,26 @@ $tasks = $repo->findAll();
 
                     <div class="actions">
                         <?php
-                        $badgeClass = match ($task->getStatusLabel()) {
+                        $statusLabel = $task->getStatusLabel();
+                        $badgeClass = match ($statusLabel) {
                             'Виконано'    => 'badge-success',
                             'Прострочено' => 'badge-danger',
                             default        => 'badge-primary',
                         };
                         ?>
-                        <span class="badge <?= $badgeClass ?>"><?= $task->getStatusLabel() ?></span>
+                        <span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($statusLabel) ?></span>
 
                         <?php if (!$task->isCompleted()): ?>
                             <form method="POST" action="index.php" style="display:inline;">
                                 <input type="hidden" name="action" value="complete">
-                                <input type="hidden" name="id" value="<?= $task->getId() ?>">
+                                <input type="hidden" name="id" value="<?= (int) $task->getId() ?>">
                                 <button type="submit" title="Позначити виконаним">✓</button>
                             </form>
                         <?php endif; ?>
 
                         <form method="POST" action="index.php" style="display:inline;">
                             <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="id" value="<?= $task->getId() ?>">
+                            <input type="hidden" name="id" value="<?= (int) $task->getId() ?>">
                             <button type="submit" title="Видалити">✕</button>
                         </form>
                     </div>
